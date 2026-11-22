@@ -16,6 +16,24 @@
       "message": "not `/vendor/${LIB}/alsa-lib`? have you actually tested it?",
       "revId": "6eb7a0ad333e53851863387729e1d68541645ced",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f1da7e4e_4327123c",
+        "filename": "interfaces/audio/mainline/apex_linkerconfig.json",
+        "patchSetId": 1
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 15060
+      },
+      "writtenOn": "2026-11-22T21:19:30Z",
+      "side": 1,
+      "message": "I did test. I can try the suggestion",
+      "parentUuid": "922cd6df_4e41ebc7",
+      "revId": "6eb7a0ad333e53851863387729e1d68541645ced",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
