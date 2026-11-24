@@ -34,6 +34,24 @@
       "parentUuid": "922cd6df_4e41ebc7",
       "revId": "6eb7a0ad333e53851863387729e1d68541645ced",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "152987f9_ee66ae9e",
+        "filename": "interfaces/audio/mainline/apex_linkerconfig.json",
+        "patchSetId": 1
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 15060
+      },
+      "writtenOn": "2026-11-24T19:50:43Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "f1da7e4e_4327123c",
+      "revId": "6eb7a0ad333e53851863387729e1d68541645ced",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }

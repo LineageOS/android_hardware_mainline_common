@@ -16,6 +16,24 @@
       "message": "just curious, what pcm plugins are you loading with this?",
       "revId": "ab6e8ae1f850ce190497e31261402516fff861d6",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bf53baeb_51ec8b12",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 15060
+      },
+      "writtenOn": "2026-11-24T19:50:43Z",
+      "side": 1,
+      "message": "A custom device-specific plugin (pcm_nlrck). Our mic chips spread each sample over several I2S frames, and the plugin regroups them into normal channels.",
+      "parentUuid": "28426117_9a1695cd",
+      "revId": "ab6e8ae1f850ce190497e31261402516fff861d6",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
