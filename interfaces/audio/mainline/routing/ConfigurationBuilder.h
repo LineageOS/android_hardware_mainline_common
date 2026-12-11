@@ -18,6 +18,7 @@ namespace aidl::android::hardware::audio::core::mainline::routing {
 inline constexpr const char* kPrimaryOutputMixPort = "primary output";
 inline constexpr const char* kHiresOutputMixPort = "hra output";
 inline constexpr const char* kMultichannelOutputMixPort = "multichannel output";
+inline constexpr const char* kHdmiPcmMixPort = "hdmi direct pcm";
 inline constexpr const char* kPassthroughOutputMixPort = "hdmi passthrough";
 inline constexpr const char* kPrimaryInputMixPort = "primary input";
 inline constexpr const char* kUsbOutputMixPort = "usb output";
@@ -39,6 +40,8 @@ inline constexpr uint32_t kHraOutputCutoff = 88200;
 //     kHraOutputCutoff;
 //   * "multichannel output" (DIRECT flag) routed to the outputs that accept
 //     six or more channels, only when such outputs exist;
+//   * "hdmi direct pcm" (DIRECT | DIRECT_PCM) with PCM capabilities probed
+//     when the HDMI sink connects, not when the HAL starts;
 //   * "hra output" (DIRECT | DIRECT_PCM flags, stereo, 24 / 32-bit / float at
 //     kHraOutputCutoff and above) routed to the outputs that support high
 //     resolution audio, only when such outputs exist;

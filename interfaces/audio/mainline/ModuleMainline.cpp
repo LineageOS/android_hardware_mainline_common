@@ -113,7 +113,8 @@ ModuleMainline::ModuleMainline(std::unique_ptr<Configuration>&& config,
       hbr_failures_(std::make_shared<passthrough::HbrFailures>()),
       hdmi_control_factory_(MakeHdmiControlFactory(inventory_, hbr_failures_)),
       forced_passthrough_formats_(ParseFormatList(properties.hdmi_passthrough_formats)),
-      passthrough_port_id_(FindMixPort(routing::kPassthroughOutputMixPort)) {
+      passthrough_port_id_(FindMixPort(routing::kPassthroughOutputMixPort)),
+      hdmi_pcm_port_id_(FindMixPort(routing::kHdmiPcmMixPort)) {
     LOG(INFO) << __func__ << ": module ready";
 }
 
@@ -232,8 +233,9 @@ ndk::ScopedAStatus ModuleMainline::setAudioPortConfig(const AudioPortConfig& in_
         const auto port = findById<AudioPort>(ports, port_id);
         if (port != ports.end() && port->gains.empty()) request.gain = std::nullopt;
     }
-    if (request.id == 0 && passthrough_port_id_ != 0 && request.portId == passthrough_port_id_) {
-        CompletePassthroughProbe(&request);
+    if (request.id == 0 && request.portId != 0 &&
+        (request.portId == passthrough_port_id_ || request.portId == hdmi_pcm_port_id_)) {
+        CompleteDynamicPortProbe(&request);
     }
     return Module::setAudioPortConfig(request, out_suggested, _aidl_return);
 }
@@ -245,13 +247,13 @@ ndk::ScopedAStatus ModuleMainline::setAudioPortConfig(const AudioPortConfig& in_
 // (Hal2AidlMapper) nor the policy retries, so the probe fails and the formats
 // never reach the policy. Apply the first profile instead; the policy closes
 // the probe and reopens with a configuration of its choice.
-void ModuleMainline::CompletePassthroughProbe(AudioPortConfig* request) {
+void ModuleMainline::CompleteDynamicPortProbe(AudioPortConfig* request) {
     if (request->format.has_value() || request->channelMask.has_value() ||
         request->sampleRate.has_value()) {
         return;
     }
     auto& ports = getConfig().ports;
-    const auto port = findById<AudioPort>(ports, passthrough_port_id_);
+    const auto port = findById<AudioPort>(ports, request->portId);
     if (port == ports.end() || port->profiles.empty()) return;
     const AudioProfile& profile = port->profiles.front();
     if (profile.channelMasks.empty() || profile.sampleRates.empty()) return;
@@ -343,8 +345,14 @@ ndk::ScopedAStatus ModuleMainline::populateConnectedDevicePort(AudioPort* audio_
     const bool is_hdmi_template = endpoint->role == routing::DeviceRole::kHdmi;
     endpoint = inventory_->SelectHdmiEndpoint(*endpoint);
     audio_port->profiles = endpoint->profiles;
-    if (is_hdmi_template && passthrough_port_id_ != 0) {
-        AddPassthroughProfiles(*endpoint, audio_port);
+    if (is_hdmi_template) {
+        // The sink narrows what the PCM accepts, and it may not be the one
+        // probed at start-up.
+        const alsa::HwCapabilities caps = inventory_->RefreshCapabilities(*endpoint);
+        if (auto profiles = alsa::ProfilesFromCapabilities(caps, false); !profiles.empty()) {
+            audio_port->profiles = std::move(profiles);
+        }
+        if (passthrough_port_id_ != 0) AddPassthroughProfiles(*endpoint, caps, audio_port);
     }
     LOG(INFO) << __func__ << ": port " << audio_port->id << " connected -> "
               << endpoint->ToString();
@@ -362,7 +370,9 @@ passthrough::SinkCapabilities ModuleMainline::ResolveSinkCapabilities(
     return passthrough::SinkCapabilities{};
 }
 
-void ModuleMainline::AddPassthroughProfiles(const routing::Endpoint& head, AudioPort* audio_port) {
+void ModuleMainline::AddPassthroughProfiles(const routing::Endpoint& head,
+                                            const alsa::HwCapabilities& caps,
+                                            AudioPort* audio_port) {
     // Without a control there is nothing to offer, but IEC 61937 still goes
     // in: the passthrough mix port must not stay without profiles (see
     // UpdatePassthroughMixPort()), and opening it then fails cleanly.
@@ -374,19 +384,12 @@ void ModuleMainline::AddPassthroughProfiles(const routing::Endpoint& head, Audio
         hbr = control->Hbr() == passthrough::HbrSupport::kSupported;
         control_description = control->Describe();
     }
-    // The PCM device is narrowed by the sink's ELD when it is opened, so ask
-    // it now: what was probed at start-up may be from another sink, or none.
-    // A busy device keeps the earlier answer.
     passthrough::PcmLimits limits;
     const passthrough::PcmLimits* pcm = nullptr;
-    if (!head.IsNull()) {
-        const auto fresh = alsa::QueryCapabilities(head.pcm_name, SND_PCM_STREAM_PLAYBACK);
-        const alsa::HwCapabilities& caps = fresh.has_value() ? *fresh : head.caps;
-        if (!caps.IsEmpty()) {
-            limits = {.rates = {caps.rates.begin(), caps.rates.end()},
-                      .max_channels = caps.max_channels};
-            pcm = &limits;
-        }
+    if (!head.IsNull() && !caps.IsEmpty()) {
+        limits = {.rates = {caps.rates.begin(), caps.rates.end()},
+                  .max_channels = caps.max_channels};
+        pcm = &limits;
     }
     const std::vector<AudioProfile> profiles = passthrough::PassthroughProfiles(sink, hbr, pcm);
     audio_port->profiles.insert(audio_port->profiles.end(), profiles.begin(), profiles.end());
@@ -429,8 +432,25 @@ void ModuleMainline::onExternalDeviceConnectionChanged(const AudioPort& audio_po
     // Runs before Module copies the connected device's profiles into the
     // routable mix ports that have none, so a filled passthrough port is left
     // alone, and Module does not clear it on disconnection either.
-    if (passthrough_port_id_ != 0 && IsHdmiDevicePort(audio_port)) {
-        UpdatePassthroughMixPort(audio_port, connected);
+    if (IsHdmiDevicePort(audio_port)) {
+        if (passthrough_port_id_ != 0) UpdatePassthroughMixPort(audio_port, connected);
+        if (hdmi_pcm_port_id_ != 0) {
+            auto& ports = getConfig().ports;
+            const auto port = findById<AudioPort>(ports, hdmi_pcm_port_id_);
+            if (port != ports.end()) {
+                port->profiles.clear();
+                if (connected) {
+                    for (const auto& profile : audio_port.profiles) {
+                        if (alsa::ToAlsaFormat(profile.format)) port->profiles.push_back(profile);
+                    }
+                    // Do not let Module fill the PCM mix port with encoded formats.
+                    if (port->profiles.empty()) {
+                        port->profiles = alsa::ProfilesFromCapabilities(
+                                alsa::FallbackCapabilities(false), false);
+                    }
+                }
+            }
+        }
     }
     if (!connected || !IsUsbDevicePort(audio_port)) return;
     // A freshly plugged USB card comes up with whatever mixer state the

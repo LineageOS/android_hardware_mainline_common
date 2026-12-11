@@ -292,7 +292,8 @@ std::unique_ptr<Configuration> BuildConfiguration(DeviceInventory& inventory,
             if (endpoint.role == DeviceRole::kHdmi && !endpoint.IsNull()) {
                 hdmi_template_ports.push_back(port.id);
             }
-            if (endpoint.caps.max_channels >= 6 && !endpoint.IsNull()) {
+            if (endpoint.role != DeviceRole::kHdmi && endpoint.caps.max_channels >= 6 &&
+                !endpoint.IsNull()) {
                 multichannel_device_ports.push_back(port.id);
                 multichannel_endpoints.push_back(&endpoint);
             }
@@ -387,6 +388,19 @@ std::unique_ptr<Configuration> BuildConfiguration(DeviceInventory& inventory,
                                     makeBitPositionFlagMask(AudioOutputFlags::DIRECT_PCM),
                             HraFilter(IntersectCapabilities(hires_endpoints, 1, 2), true),
                             hires_device_ports);
+    }
+
+    if (properties.multichannel && !hdmi_template_ports.empty()) {
+        // Unlike built-in outputs, an HDMI head's PCM constraints depend on
+        // the attached sink, which may not be present during HAL startup.
+        AudioPort hdmi_pcm = MakeMixPort(c->nextPortId++, kHdmiPcmMixPort, false,
+                                         makeBitPositionFlagMask(AudioOutputFlags::DIRECT) |
+                                                 makeBitPositionFlagMask(AudioOutputFlags::DIRECT_PCM),
+                                         1, 1, {});
+        for (const int32_t sink : hdmi_template_ports) {
+            c->routes.push_back(MakeRoute({hdmi_pcm.id}, sink));
+        }
+        c->ports.push_back(std::move(hdmi_pcm));
     }
 
     if (properties.hdmi_passthrough && !hdmi_template_ports.empty()) {

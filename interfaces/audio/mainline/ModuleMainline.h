@@ -87,16 +87,16 @@ class ModuleMainline final : public Module {
     int32_t FindFastOutputPort();
     // Adds the passthrough profiles and encoded formats of the sink behind
     // `head` to the connected HDMI device port.
-    void AddPassthroughProfiles(const routing::Endpoint& head,
+    void AddPassthroughProfiles(const routing::Endpoint& head, const alsa::HwCapabilities& caps,
                                 ::aidl::android::media::audio::common::AudioPort* audio_port);
     passthrough::SinkCapabilities ResolveSinkCapabilities(passthrough::HdmiControl& control);
     // Fills the passthrough mix port from the connected HDMI device port, or
     // empties it again (dynamic) on disconnection.
     void UpdatePassthroughMixPort(const ::aidl::android::media::audio::common::AudioPort& hdmi_port,
                                   bool connected);
-    // Completes the policy's probe of the dynamic passthrough mix port, see
+    // Completes the policy's probe of the dynamic HDMI mix ports, see
     // setAudioPortConfig().
-    void CompletePassthroughProbe(::aidl::android::media::audio::common::AudioPortConfig* request);
+    void CompleteDynamicPortProbe(::aidl::android::media::audio::common::AudioPortConfig* request);
 
     const Properties properties_;
     const std::shared_ptr<routing::DeviceInventory> inventory_;
@@ -111,6 +111,7 @@ class ModuleMainline final : public Module {
     const std::vector<passthrough::EncodedFormat> forced_passthrough_formats_;
     // 0 without the "hdmi passthrough" mix port.
     const int32_t passthrough_port_id_;
+    const int32_t hdmi_pcm_port_id_;
 };
 
 }  // namespace aidl::android::hardware::audio::core::mainline

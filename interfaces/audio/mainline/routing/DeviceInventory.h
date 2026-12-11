@@ -43,6 +43,10 @@ class DeviceInventory {
     // Unknown jack states retain the normal priority order as a fallback.
     const Endpoint* SelectHdmiEndpoint(const Endpoint& template_endpoint) const;
 
+    // Probes the PCM of an output again, e.g. because its HDMI sink changed.
+    // A busy device keeps the capabilities found at start-up.
+    alsa::HwCapabilities RefreshCapabilities(const Endpoint& endpoint) const;
+
     // Synthesizes an endpoint for a USB device that the framework connected
     // through connectExternalDevice(). The address carries the ALSA card and
     // device numbers.

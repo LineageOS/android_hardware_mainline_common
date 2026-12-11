@@ -647,6 +647,20 @@ const Endpoint* DeviceInventory::SelectHdmiEndpoint(const Endpoint& template_end
     return unknown != nullptr ? unknown : &template_endpoint;
 }
 
+alsa::HwCapabilities DeviceInventory::RefreshCapabilities(const Endpoint& endpoint) const {
+    if (endpoint.IsNull()) return endpoint.caps;
+    Endpoint refreshed = endpoint;
+    auto caps = alsa::QueryCapabilities(endpoint.pcm_name,
+                                        endpoint.is_input ? SND_PCM_STREAM_CAPTURE
+                                                          : SND_PCM_STREAM_PLAYBACK);
+    if (!caps.has_value()) return endpoint.caps;
+    refreshed.caps = std::move(*caps);
+    if (const auto card = alsa::QueryCard(endpoint.card); card.has_value()) {
+        FilterEndpointCapabilities(*card, &refreshed);
+    }
+    return refreshed.caps;
+}
+
 std::optional<Endpoint> DeviceInventory::MakeUsbEndpoint(const AudioDevice& device,
                                                          bool is_input) const {
     if (device.address.getTag() != AudioDeviceAddress::alsa) {
