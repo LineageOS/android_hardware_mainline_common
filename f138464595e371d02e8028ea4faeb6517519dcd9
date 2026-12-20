@@ -87,6 +87,24 @@
       "parentUuid": "690c1141_c5094e6f",
       "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "44eb0890_6e3c8960",
+        "filename": "interfaces/audio/mainline/routing/DeviceInventory.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 32245
+      },
+      "writtenOn": "2026-12-20T22:03:58Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "2dfc3aaa_dd897525",
+      "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
