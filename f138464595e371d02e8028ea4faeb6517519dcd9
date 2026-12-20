@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5a23e648_931d49ee",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 32245
+      },
+      "writtenOn": "2026-12-20T18:42:35Z",
+      "side": 1,
+      "message": "why removing testing details from commit message?",
+      "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "690c1141_c5094e6f",
+        "filename": "interfaces/audio/mainline/routing/DeviceInventory.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 32245
+      },
+      "writtenOn": "2026-12-20T18:42:35Z",
+      "side": 1,
+      "message": "why splitting out that function, it\u0027s unused by anywhere else",
+      "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
