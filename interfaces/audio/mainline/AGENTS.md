@@ -246,6 +246,11 @@ We link `libaudioserviceexampleimpl` statically and derive from:
   The HDMI template's stream backing is selected at routing time from all
   plugged HDMI heads using their ALSA jack controls, not just the head that
   won template priority at start-up. Additional heads remain bus ports.
+  `populateConnectedDevicePort` probes that head's PCM once more (the sink's
+  ELD narrows it) and builds the device port profiles from it like
+  `ProbeCapabilities` / `FilterCapabilities` do at start-up, while the
+  passthrough limits use the unadjusted answer. Static mix ports routed to
+  HDMI keep their start-up profiles: the policy never asks again for them.
   Promoting a wired template to a default device retains the template so
   framework jack events can still route to it. When UCM has headphone playback
   and headset-mic capture but no headset playback, the headphone path also

@@ -86,8 +86,9 @@ class ModuleMainline final : public Module {
     // Id of the primary output mix port when it carries the FAST flag, else 0.
     int32_t FindFastOutputPort();
     // Adds the passthrough profiles and encoded formats of the sink behind
-    // `head` to the connected HDMI device port.
-    void AddPassthroughProfiles(const routing::Endpoint& head,
+    // `head` to the connected HDMI device port; `caps` are what its PCM device
+    // accepts with that sink.
+    void AddPassthroughProfiles(const routing::Endpoint& head, const alsa::HwCapabilities& caps,
                                 ::aidl::android::media::audio::common::AudioPort* audio_port);
     passthrough::SinkCapabilities ResolveSinkCapabilities(passthrough::HdmiControl& control);
     // Fills the passthrough mix port from the connected HDMI device port, or
