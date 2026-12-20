@@ -343,8 +343,21 @@ ndk::ScopedAStatus ModuleMainline::populateConnectedDevicePort(AudioPort* audio_
     const bool is_hdmi_template = endpoint->role == routing::DeviceRole::kHdmi;
     endpoint = inventory_->SelectHdmiEndpoint(*endpoint);
     audio_port->profiles = endpoint->profiles;
-    if (is_hdmi_template && passthrough_port_id_ != 0) {
-        AddPassthroughProfiles(*endpoint, audio_port);
+    if (is_hdmi_template) {
+        // The PCM device is narrowed by the sink's ELD when it is opened, so
+        // ask it now: what was probed at start-up may be from another sink, or
+        // none. A busy device keeps the earlier answer.
+        std::optional<alsa::HwCapabilities> fresh;
+        if (!endpoint->IsNull()) {
+            fresh = alsa::QueryCapabilities(endpoint->pcm_name, SND_PCM_STREAM_PLAYBACK);
+        }
+        if (fresh.has_value()) {
+            audio_port->profiles = inventory_->ProfilesFromProbe(*endpoint, *fresh);
+        }
+        if (passthrough_port_id_ != 0) {
+            AddPassthroughProfiles(*endpoint, fresh.has_value() ? *fresh : endpoint->caps,
+                                   audio_port);
+        }
     }
     LOG(INFO) << __func__ << ": port " << audio_port->id << " connected -> "
               << endpoint->ToString();
@@ -362,7 +375,9 @@ passthrough::SinkCapabilities ModuleMainline::ResolveSinkCapabilities(
     return passthrough::SinkCapabilities{};
 }
 
-void ModuleMainline::AddPassthroughProfiles(const routing::Endpoint& head, AudioPort* audio_port) {
+void ModuleMainline::AddPassthroughProfiles(const routing::Endpoint& head,
+                                            const alsa::HwCapabilities& caps,
+                                            AudioPort* audio_port) {
     // Without a control there is nothing to offer, but IEC 61937 still goes
     // in: the passthrough mix port must not stay without profiles (see
     // UpdatePassthroughMixPort()), and opening it then fails cleanly.
@@ -374,19 +389,12 @@ void ModuleMainline::AddPassthroughProfiles(const routing::Endpoint& head, Audio
         hbr = control->Hbr() == passthrough::HbrSupport::kSupported;
         control_description = control->Describe();
     }
-    // The PCM device is narrowed by the sink's ELD when it is opened, so ask
-    // it now: what was probed at start-up may be from another sink, or none.
-    // A busy device keeps the earlier answer.
     passthrough::PcmLimits limits;
     const passthrough::PcmLimits* pcm = nullptr;
-    if (!head.IsNull()) {
-        const auto fresh = alsa::QueryCapabilities(head.pcm_name, SND_PCM_STREAM_PLAYBACK);
-        const alsa::HwCapabilities& caps = fresh.has_value() ? *fresh : head.caps;
-        if (!caps.IsEmpty()) {
-            limits = {.rates = {caps.rates.begin(), caps.rates.end()},
-                      .max_channels = caps.max_channels};
-            pcm = &limits;
-        }
+    if (!head.IsNull() && !caps.IsEmpty()) {
+        limits = {.rates = {caps.rates.begin(), caps.rates.end()},
+                  .max_channels = caps.max_channels};
+        pcm = &limits;
     }
     const std::vector<AudioProfile> profiles = passthrough::PassthroughProfiles(sink, hbr, pcm);
     audio_port->profiles.insert(audio_port->profiles.end(), profiles.begin(), profiles.end());

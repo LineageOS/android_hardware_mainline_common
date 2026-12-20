@@ -170,7 +170,9 @@ Rules applied on top:
   For HDMI, the template's backing head is chosen from the plugged heads at
   connection / stream routing time (highest priority first). If jack state is
   unavailable, priority is used as a fallback; the extra bus ports remain
-  explicitly selectable.
+  explicitly selectable. The chosen head's PCM is probed again on connection,
+  so the HDMI device port follows what the PCM accepts with the connected
+  sink (adjusted as at start-up); mix ports keep their start-up profiles.
 * A UCM headphone playback path with a headset mic also supplies a headset
   output template, unless the card already has a separate headset playback
   path. Android connects the headset output and mic together for a plug with

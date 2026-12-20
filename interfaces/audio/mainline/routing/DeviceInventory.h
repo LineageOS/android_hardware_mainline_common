@@ -43,6 +43,11 @@ class DeviceInventory {
     // Unknown jack states retain the normal priority order as a fallback.
     const Endpoint* SelectHdmiEndpoint(const Endpoint& template_endpoint) const;
 
+    // Profiles of `endpoint` from capabilities probed after start-up, e.g.
+    // because its HDMI sink changed, adjusted and filtered the same way.
+    std::vector<::aidl::android::media::audio::common::AudioProfile> ProfilesFromProbe(
+            const Endpoint& endpoint, alsa::HwCapabilities caps) const;
+
     // Synthesizes an endpoint for a USB device that the framework connected
     // through connectExternalDevice(). The address carries the ALSA card and
     // device numbers.

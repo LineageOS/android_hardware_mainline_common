@@ -30,6 +30,7 @@ using ::aidl::android::media::audio::common::AudioDevice;
 using ::aidl::android::media::audio::common::AudioDeviceAddress;
 using ::aidl::android::media::audio::common::AudioDeviceDescription;
 using ::aidl::android::media::audio::common::AudioDeviceType;
+using ::aidl::android::media::audio::common::AudioProfile;
 
 namespace {
 
@@ -108,6 +109,17 @@ void AugmentCapabilities(alsa::HwCapabilities* caps) {
     caps->rates.insert(48000);
     caps->min_channels = 1;
     caps->max_channels = std::max(caps->max_channels, 2u);
+}
+
+// Applies the UCM channel count of `endpoint` to freshly probed `caps` and
+// augments them.
+void AdjustCapabilities(const Endpoint& endpoint, alsa::HwCapabilities* caps) {
+    if (endpoint.fixed_channels != 0) {
+        caps->max_channels = std::min(caps->max_channels, endpoint.fixed_channels);
+        if (caps->max_channels == 0) caps->max_channels = endpoint.fixed_channels;
+        caps->min_channels = std::min(caps->min_channels, caps->max_channels);
+    }
+    AugmentCapabilities(caps);
 }
 
 // Applies the "card.<selector>.rates" / ".bits" properties of `card` to
@@ -402,12 +414,7 @@ void DeviceInventory::ProbeCapabilities() {
                          << ", assuming a basic PCM device";
             caps = alsa::FallbackCapabilities(endpoint.is_input);
         }
-        if (endpoint.fixed_channels != 0) {
-            caps->max_channels = std::min(caps->max_channels, endpoint.fixed_channels);
-            if (caps->max_channels == 0) caps->max_channels = endpoint.fixed_channels;
-            caps->min_channels = std::min(caps->min_channels, caps->max_channels);
-        }
-        AugmentCapabilities(&*caps);
+        AdjustCapabilities(endpoint, &*caps);
         endpoint.caps = *caps;
     }
 }
@@ -645,6 +652,17 @@ const Endpoint* DeviceInventory::SelectHdmiEndpoint(const Endpoint& template_end
     // Unknown controls take precedence over known-disconnected heads. If all
     // controls report disconnected, keep the original template as a fallback.
     return unknown != nullptr ? unknown : &template_endpoint;
+}
+
+std::vector<AudioProfile> DeviceInventory::ProfilesFromProbe(const Endpoint& endpoint,
+                                                             alsa::HwCapabilities caps) const {
+    Endpoint probed = endpoint;
+    AdjustCapabilities(probed, &caps);
+    probed.caps = std::move(caps);
+    const auto card = std::find_if(cards_.begin(), cards_.end(),
+                                   [&probed](const auto& c) { return c.index == probed.card; });
+    if (card != cards_.end()) FilterEndpointCapabilities(*card, &probed);
+    return alsa::ProfilesFromCapabilities(probed.caps, probed.is_input);
 }
 
 std::optional<Endpoint> DeviceInventory::MakeUsbEndpoint(const AudioDevice& device,
