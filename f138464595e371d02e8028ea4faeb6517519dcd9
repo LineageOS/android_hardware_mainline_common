@@ -20,6 +20,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "b7d0b873_1d38f9c9",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38440
+      },
+      "writtenOn": "2026-12-20T19:23:47Z",
+      "side": 1,
+      "message": "done",
+      "parentUuid": "5a23e648_931d49ee",
+      "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "690c1141_c5094e6f",
         "filename": "interfaces/audio/mainline/routing/DeviceInventory.cpp",
         "patchSetId": 2
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-20T18:42:35Z",
       "side": 1,
       "message": "why splitting out that function, it\u0027s unused by anywhere else",
+      "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2dfc3aaa_dd897525",
+        "filename": "interfaces/audio/mainline/routing/DeviceInventory.cpp",
+        "patchSetId": 2
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 38440
+      },
+      "writtenOn": "2026-12-20T19:23:47Z",
+      "side": 1,
+      "message": "It\u0027s used in both ProbeCapabilities() and ProfilesFromProbe() to avoid duplicating the channel limits and capability adjustments.",
+      "parentUuid": "690c1141_c5094e6f",
       "revId": "f138464595e371d02e8028ea4faeb6517519dcd9",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }

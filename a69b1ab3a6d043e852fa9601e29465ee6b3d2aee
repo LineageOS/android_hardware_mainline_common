@@ -16,6 +16,24 @@
       "message": "did your LLM read the agent instructions? tell it to run the review SOP which exists in this repo, and show me the review feedback",
       "revId": "a69b1ab3a6d043e852fa9601e29465ee6b3d2aee",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "72a32b92_1b8f8afa",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 38440
+      },
+      "writtenOn": "2026-12-20T19:23:47Z",
+      "side": 1,
+      "message": "done",
+      "parentUuid": "00315b00_fc702af8",
+      "revId": "a69b1ab3a6d043e852fa9601e29465ee6b3d2aee",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
